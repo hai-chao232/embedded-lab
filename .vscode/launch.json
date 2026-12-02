@@ -1,17 +1,18 @@
 {
-  // 界面调试入口（E1.3 后续：GUI 调试工作流）
+  // 界面调试入口（GUI 调试工作流）：一份配置覆盖所有实验，F5 时选择 ELF。
   // 底层与命令行完全同链路：Cortex-Debug 启动 OpenOCD + arm-none-eabi-gdb。
   // 板级知识仍只有一份：调试器/工具链路径之外，全部复用 platform 的 openocd.cfg，
   // 实验/调试配置里不出现调试器品牌细节。
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Debug exp001 (OpenOCD)",
+      "name": "Debug experiment (OpenOCD)",
       "type": "cortex-debug",
       "request": "launch",
       "cwd": "${workspaceFolder}",
-      // Debug 版 elf：-Og -g3，源码级断点/单步（E1.3）
-      "executable": "${workspaceFolder}/build/debug/experiments/001_gpio_output/exp001_gpio_output.elf",
+      // Debug 版 elf：-Og -g3，源码级断点/单步（E1.3）。
+      // 具体实验由下面的 inputs.experimentElf 选择。
+      "executable": "${workspaceFolder}/${input:experimentElf}",
       "servertype": "openocd",
       // 与 flash 入口同源：复用同一份 openocd.cfg；OpenOCD 路径写死，不依赖会话环境变量
       "serverpath": "D:/app/xpack-openocd-0.12.0-7/bin/openocd.exe",
@@ -27,6 +28,21 @@
       // SVD（外设寄存器位域视图）待补：仓库暂无 STM32F446.svd，
       // 获取后在此加 "svdFile" 指向它，Peripheral 面板即可用
       "showDevDebugOutput": "none"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "experimentElf",
+      "type": "pickString",
+      "description": "选择要调试的实验（Debug 版 ELF）",
+      "options": [
+        { "label": "001 gpio_output", "value": "build/debug/experiments/001_gpio_output/exp001_gpio_output.elf" },
+        { "label": "002 gpio_input", "value": "build/debug/experiments/002_gpio_input/exp002_gpio_input.elf" },
+        { "label": "003 exti", "value": "build/debug/experiments/003_exti/exp003_exti.elf" },
+        { "label": "004 nvic", "value": "build/debug/experiments/004_nvic/exp004_nvic.elf" },
+        { "label": "005 timer_tick", "value": "build/debug/experiments/005_timer_tick/exp005_timer_tick.elf" },
+        { "label": "006 timer_pwm", "value": "build/debug/experiments/006_timer_pwm/exp006_timer_pwm.elf" }
+      ]
     }
   ]
 }

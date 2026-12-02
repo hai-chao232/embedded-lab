@@ -283,6 +283,35 @@ static board_clock_status_t clock_verify_tree(void)
 }
 
 /* ------------------------------------------------------------------------- */
+/* APB frequency helpers (private)                                            */
+/* ------------------------------------------------------------------------- */
+
+/* PPRE[2:0] encoding: 0xx -> /1, 100 -> /2, 101 -> /4, 110 -> /8, 111 -> /16. */
+static uint32_t apb_divider(uint32_t ppre_mask, uint32_t ppre_pos)
+{
+    static const uint8_t divider[8] = { 1U, 1U, 1U, 1U, 2U, 4U, 8U, 16U };
+
+    return (uint32_t)divider[(RCC->CFGR & ppre_mask) >> ppre_pos];
+}
+
+static uint32_t apb_pclk_hz(uint32_t ppre_mask, uint32_t ppre_pos)
+{
+    return board_clock_hclk_hz() / apb_divider(ppre_mask, ppre_pos);
+}
+
+static uint32_t apb_timer_hz(uint32_t ppre_mask, uint32_t ppre_pos)
+{
+    uint32_t divider = apb_divider(ppre_mask, ppre_pos);
+    uint32_t pclk    = board_clock_hclk_hz() / divider;
+
+    /*
+     * The x2 rule is easy to get wrong: APB1 /4 gives 45 MHz, but TIM7 runs
+     * at 90 MHz. With APB /1 the timer clock is PCLK1 itself, not 2x PCLK1.
+     */
+    return (divider == 1U) ? pclk : (pclk * 2U);
+}
+
+/* ------------------------------------------------------------------------- */
 /* Public API                                                                 */
 /* ------------------------------------------------------------------------- */
 
@@ -309,31 +338,6 @@ uint32_t board_clock_hclk_hz(void)
 {
     /* SystemCoreClock is HCLK (AHB prescaler already applied). */
     return SystemCoreClock;
-}
-
-/* PPRE[2:0] encoding: 0xx -> /1, 100 -> /2, 101 -> /4, 110 -> /8, 111 -> /16. */
-static uint32_t apb_divider(uint32_t ppre_mask, uint32_t ppre_pos)
-{
-    static const uint8_t divider[8] = { 1U, 1U, 1U, 1U, 2U, 4U, 8U, 16U };
-
-    return (uint32_t)divider[(RCC->CFGR & ppre_mask) >> ppre_pos];
-}
-
-static uint32_t apb_pclk_hz(uint32_t ppre_mask, uint32_t ppre_pos)
-{
-    return board_clock_hclk_hz() / apb_divider(ppre_mask, ppre_pos);
-}
-
-static uint32_t apb_timer_hz(uint32_t ppre_mask, uint32_t ppre_pos)
-{
-    uint32_t divider = apb_divider(ppre_mask, ppre_pos);
-    uint32_t pclk    = board_clock_hclk_hz() / divider;
-
-    /*
-     * The x2 rule is easy to get wrong: APB1 /4 gives 45 MHz, but TIM7 runs
-     * at 90 MHz. With APB /1 the timer clock is PCLK1 itself, not 2x PCLK1.
-     */
-    return (divider == 1U) ? pclk : (pclk * 2U);
 }
 
 uint32_t board_clock_pclk1_hz(void)

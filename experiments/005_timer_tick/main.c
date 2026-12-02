@@ -80,12 +80,6 @@ int main(void)
 
     /* GPIOB holds LD1 (PB0) and LD3 (PB14); it is clocked from AHB1. */
     RCC->AHB1ENR |= RCC_AHB1ENR_GPIOBEN;
-
-    /*
-     * Read back the enable bit before touching GPIOB. Besides checking the
-     * write path, the volatile read provides the small synchronization delay
-     * required after enabling an RCC peripheral clock (same pattern as 001).
-     */
     (void)(RCC->AHB1ENR & RCC_AHB1ENR_GPIOBEN);
 
     /* PB0 (LD1) and PB14 (LD3): output, push-pull, low speed, no pull. */

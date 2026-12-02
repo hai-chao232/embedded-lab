@@ -29,6 +29,7 @@ set(EXPERIMENTS
   003_exti
   004_nvic
   005_timer_tick
+  006_timer_pwm
 )
 
 foreach(exp IN LISTS EXPERIMENTS)
