@@ -42,7 +42,8 @@
         { "label": "004 nvic", "value": "build/debug/experiments/004_nvic/exp004_nvic.elf" },
         { "label": "005 timer_tick", "value": "build/debug/experiments/005_timer_tick/exp005_timer_tick.elf" },
         { "label": "006 timer_pwm", "value": "build/debug/experiments/006_timer_pwm/exp006_timer_pwm.elf" },
-        { "label": "007 timer_capture", "value": "build/debug/experiments/007_timer_capture/exp007_timer_capture.elf" }
+        { "label": "007 timer_capture", "value": "build/debug/experiments/007_timer_capture/exp007_timer_capture.elf" },
+        { "label": "008 dma_mem2mem", "value": "build/debug/experiments/008_dma_mem2mem/exp008_dma_mem2mem.elf" }
       ]
     }
   ]
