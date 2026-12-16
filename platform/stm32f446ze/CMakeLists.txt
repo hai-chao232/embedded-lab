@@ -224,3 +224,51 @@ function(stm32f446ze_add_flash_target target_name)
         )
     endif()
 endfunction()
+
+# ---------------------------------------------------------------------------
+# Console (011+): USART3 / ST-LINK VCP
+#
+#   platform_stm32f446ze_console_hw : pins + USART3 + BRR + polled putc.
+#                                     No stdio, no heap. 012 links this and
+#                                     drives the USART with its own interrupts.
+#   platform_stm32f446ze_console    : hw layer + _write / unbuffered stdout
+#                                     for printf (011). It includes newlib stdio.
+#
+# Deliberately separate INTERFACE targets instead of adding the sources to
+# platform_stm32f446ze: 001..010 do not use the console at all, and linking
+# the printf layer would replace newlib's nosys _write stub and pull stdio
+# into their linker closure.
+# ---------------------------------------------------------------------------
+add_library(platform_stm32f446ze_console_hw INTERFACE)
+
+target_link_libraries(
+    platform_stm32f446ze_console_hw
+    INTERFACE
+    platform_stm32f446ze
+)
+
+target_include_directories(
+    platform_stm32f446ze_console_hw
+    INTERFACE
+    ${CMAKE_CURRENT_SOURCE_DIR}/console
+)
+
+target_sources(
+    platform_stm32f446ze_console_hw
+    INTERFACE
+    ${CMAKE_CURRENT_SOURCE_DIR}/console/board_console.c
+)
+
+add_library(platform_stm32f446ze_console INTERFACE)
+
+target_link_libraries(
+    platform_stm32f446ze_console
+    INTERFACE
+    platform_stm32f446ze_console_hw
+)
+
+target_sources(
+    platform_stm32f446ze_console
+    INTERFACE
+    ${CMAKE_CURRENT_SOURCE_DIR}/console/board_console_stdio.c
+)

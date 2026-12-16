@@ -34,6 +34,8 @@ set(EXPERIMENTS
   008_dma_mem2mem
   009_adc_potentiometer
   010_adc_timer_dma
+  011_uart_polling
+  012_uart_irq
 )
 
 foreach(exp IN LISTS EXPERIMENTS)

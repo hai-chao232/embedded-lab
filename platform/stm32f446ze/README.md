@@ -14,7 +14,7 @@
 | irq | NVIC 配置、中断向量管理（内核部分知识归 `docs/cortex_m/`） | ⬜ |
 | board | LED/按键引脚定义等板级封装 | ⬜ |
 | linker script | STM32F446ZE 内存布局（512K Flash / 128K SRAM） | ✅ |
-| printf 重定向 | retarget 到板载 ST-Link 虚拟串口（USART3，PD8/PD9） | ⬜ 属 011 UART 实验 |
+| printf 重定向 | retarget 到板载 ST-Link 虚拟串口（USART3，PD8/PD9） | ✅ `console/board_console_stdio.c`（011 printf 层） |
 
 ## 调试连接注意
 
@@ -53,3 +53,29 @@ board_clock_status_t s = board_clock_init();   // HSE bypass 8 MHz -> PLL -> 180
   时钟升级从 005 开始，这是有意的分界。
 - 用 `_Static_assert` 把 RM0390 的约束（VCO 输入 1–2 MHz、VCO 100–432 MHz、SYSCLK ≤180 MHz、PLLN/PLLQ
   范围、5 WS）变成编译期检查：改一个因子，整棵树和所有实验一起重算或一起编译失败。
+
+## console 模块（011 / 012）
+
+`console/board_console.h` + `console/board_console.c` + `console/board_console_stdio.c`，分两层：
+
+| 层 | API / 文件 | 内容 |
+|---|---|---|
+| 硬件层 | `board_console_hw_init()`、`board_console_putc()` / `board_console.c` | PD8/PD9 AF7、USART3 时钟/BRR/UE/TE/RE；轮询 putc；不碰 stdio/堆 |
+| printf 层 | `board_console_init()`、`_write()` / `board_console_stdio.c` | 硬件层 + stdout 无缓冲；`printf` → `_write` → putc，`\n` → CRLF |
+
+- **硬件**：USART3（PD8 TX / PD9 RX，AF7）→ 板载 ST-Link VCP；115200 8N1。默认 SB5/SB6 ON（VCP）；
+  SB7/SB4 默认也 ON，PD8/PD9 同时连到 ST morpho（便于 LA，但不要外接驱动器）。改用 CH340 前先按 UM1974 §7.9 改焊桥。
+- **`board_console_hw_init()`**：使能 GPIOD/USART3 时钟，配置 PD8/PD9 与 BRR（由 `board_clock_pclk1_hz()` 实时计算），
+  清 SR/DR，`CR1 = UE` 后再置 `TE|RE`。不含 stdio/堆，也不含 RX 中断；012 使用它。
+- **`board_console_init()`**：调用硬件层，然后 `setvbuf(stdout, NULL, _IONBF, 0)`；011 使用。
+  必须在 `board_clock_init()` 成功后、第一次 `printf()` 之前调用。
+- **`board_console_putc()`**：轮询 TXE 后写 DR；不等待 TC（关 USART/进低功耗前才需要）。
+- **`printf()`**：newlib `_write` 重定向到上述 putc，`\n` 展开为 CRLF；stdout 无缓冲，不依赖堆缓冲区。
+- **RX**：不在 console 层。011 自己轮询 `USART3->SR/DR`；012 在自己的 `USART3_IRQHandler` 里做
+  RXNE/TXE/TC 中断收发（不调用 putc/printf）；013/014 再加缓冲/DMA。
+- **CMake**：两个 INTERFACE 目标：`platform_stm32f446ze_console_hw`（仅硬件层，012 链接）与
+  `platform_stm32f446ze_console`（硬件层 + printf 层，011 链接）。001–010 两者都不链接。
+- **代价**：newlib stdio 使 011 Debug text 比 010 多约 4 KB；链接期 5 条 nosys syscall 告警
+  （`_close/_fstat/_isatty/_lseek/_read`，`_write` 已实现）。012 只链接硬件层，无 stdio，
+  Debug text 约 3.4 KB。详见 [011 README](../../experiments/011_uart_polling/README.md) 与
+  [012 README](../../experiments/012_uart_irq/README.md)。

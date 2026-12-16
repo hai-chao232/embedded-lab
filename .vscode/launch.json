@@ -45,7 +45,9 @@
         { "label": "007 timer_capture", "value": "build/debug/experiments/007_timer_capture/exp007_timer_capture.elf" },
         { "label": "008 dma_mem2mem", "value": "build/debug/experiments/008_dma_mem2mem/exp008_dma_mem2mem.elf" },
         { "label": "009 adc_potentiometer", "value": "build/debug/experiments/009_adc_potentiometer/exp009_adc_potentiometer.elf" },
-        { "label": "010 adc_timer_dma", "value": "build/debug/experiments/010_adc_timer_dma/exp010_adc_timer_dma.elf" }
+        { "label": "010 adc_timer_dma", "value": "build/debug/experiments/010_adc_timer_dma/exp010_adc_timer_dma.elf" },
+        { "label": "011 uart_polling", "value": "build/debug/experiments/011_uart_polling/exp011_uart_polling.elf" },
+        { "label": "012 uart_irq", "value": "build/debug/experiments/012_uart_irq/exp012_uart_irq.elf" }
       ]
     }
   ]
