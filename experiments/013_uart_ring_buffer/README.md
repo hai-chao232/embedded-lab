@@ -100,7 +100,8 @@ PC 终端 <--USB--> ST-Link VCP <--PD8/PD9--> USART3 (115200 8N1)
 - `common/fifo.{h,c}` 只认识 `uint8_t` 缓冲、容量和读写索引，**不认识任何 MCU、外设或 RTOS**，
   也不 include 任何 vendor 头文件。它正好匹配 [common README](../../common/README.md) 的边界；
   [README_1](../../README_1.md) 也把 013 ring buffer 写成 common 的首个真实需求。
-- 接口很小：`fifo_init`、`fifo_used`、`fifo_free`、`fifo_push`、`fifo_pop`。
+- 013 使用的接口很小：`fifo_init`、`fifo_used`、`fifo_free`、`fifo_push`、`fifo_pop`；
+  common 后来为 014 的 TX DMA 消费补了 `fifo_consume()`（批量推进 `tail`，不复制数据）。
   调用者提供存储数组，FIFO 自己不分配内存（无 heap、无 malloc）。
 - **单生产者/单消费者（SPSC）无锁设计**：
   - RX FIFO：生产者 = USART3 ISR（`fifo_push`），消费者 = 主循环（`fifo_pop`）；

@@ -54,3 +54,16 @@ uint32_t fifo_pop(fifo_t *fifo, uint8_t *value)
     fifo->tail = tail + 1U;
     return 1U;
 }
+
+uint32_t fifo_consume(fifo_t *fifo, uint32_t count)
+{
+    uint32_t used = fifo_used(fifo);
+
+    if (count > used)
+    {
+        count = used;
+    }
+
+    fifo->tail += count;
+    return count;
+}

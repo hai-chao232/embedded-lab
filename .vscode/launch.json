@@ -48,7 +48,8 @@
         { "label": "010 adc_timer_dma", "value": "build/debug/experiments/010_adc_timer_dma/exp010_adc_timer_dma.elf" },
         { "label": "011 uart_polling", "value": "build/debug/experiments/011_uart_polling/exp011_uart_polling.elf" },
         { "label": "012 uart_irq", "value": "build/debug/experiments/012_uart_irq/exp012_uart_irq.elf" },
-        { "label": "013 uart_ring_buffer", "value": "build/debug/experiments/013_uart_ring_buffer/exp013_uart_ring_buffer.elf" }
+        { "label": "013 uart_ring_buffer", "value": "build/debug/experiments/013_uart_ring_buffer/exp013_uart_ring_buffer.elf" },
+        { "label": "014 uart_dma", "value": "build/debug/experiments/014_uart_dma/exp014_uart_dma.elf" }
       ]
     }
   ]

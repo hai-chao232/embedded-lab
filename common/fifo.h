@@ -7,11 +7,13 @@
  * Contract:
  *   - capacity must be a non-zero power of two;
  *   - storage is supplied by the caller (no heap, no malloc);
- *   - exactly one context calls fifo_push() and exactly one context calls
- *     fifo_pop(). They may be main/ISR, ISR/main or two threads/RTOS tasks.
- *     The producer owns head, the consumer owns tail; no lock is required for
- *     this SPSC use. Serialize externally if a direction has several writers
- *     or readers;
+ *   - the producer side and the consumer side must each be entered by only
+ *     one context at a time. Normally that means exactly one context calls
+ *     fifo_push() and one context calls fifo_pop()/fifo_consume(). The two
+ *     sides may be main/ISR, ISR/main or two RTOS tasks. The producer owns
+ *     head, the consumer owns tail; no lock is required for this SPSC use.
+ *     If several contexts call the same side, serialize them externally
+ *     (for example, give the ISRs the same NVIC priority) or add a lock;
  *   - head/tail are monotonic uint32_t indices. used = head - tail (mod 2^32),
  *     and the slot is index & (capacity - 1). Never wrap head/tail back to 0
  *     at the end of the storage; natural uint32_t wrap still yields correct
@@ -49,5 +51,13 @@ uint32_t fifo_push(fifo_t *fifo, uint8_t value);
 
 /* Consumer side: take one byte. Returns 1 on success, 0 when empty. */
 uint32_t fifo_pop(fifo_t *fifo, uint8_t *value);
+
+/*
+ * Consumer side: drop count bytes without copying them. Intended for a DMA
+ * consumer that already read the bytes directly from the storage (for
+ * example, a TX DMA chunk that has completed). Returns the number of bytes
+ * actually consumed, clamped to the current occupancy.
+ */
+uint32_t fifo_consume(fifo_t *fifo, uint32_t count);
 
 #endif /* FIFO_H */
