@@ -72,7 +72,7 @@ board_clock_status_t s = board_clock_init();   // HSE bypass 8 MHz -> PLL -> 180
 - **`board_console_putc()`**：轮询 TXE 后写 DR；不等待 TC（关 USART/进低功耗前才需要）。
 - **`printf()`**：newlib `_write` 重定向到上述 putc，`\n` 展开为 CRLF；stdout 无缓冲，不依赖堆缓冲区。
 - **RX**：不在 console 层。011 自己轮询 `USART3->SR/DR`；012 在自己的 `USART3_IRQHandler` 里做
-  RXNE/TXE/TC 中断收发（不调用 putc/printf）；013/014 再加缓冲/DMA。
+  RXNE/TXE/TC 中断收发；013 在同一类 ISR 里用 `common/fifo` 做 RX/TX 环形缓冲；014 再加 DMA。
 - **CMake**：两个 INTERFACE 目标：`platform_stm32f446ze_console_hw`（仅硬件层，012 链接）与
   `platform_stm32f446ze_console`（硬件层 + printf 层，011 链接）。001–010 两者都不链接。
 - **代价**：newlib stdio 使 011 Debug text 比 010 多约 4 KB；链接期 5 条 nosys syscall 告警

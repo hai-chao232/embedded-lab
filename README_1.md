@@ -17,7 +17,7 @@
 
 | 层 | 目录 | 边界（原文口径） | 现状 |
 |---|---|---|---|
-| 纯逻辑 / 应用可复用件 | `common/` | 既不认识 MCU，也不认识 RTOS；不得 include 任何 vendor 头文件；「设计思想与 PAL 平台抽象的分层思想呼应」 | 空壳库，等真实需求回补 |
+| 纯逻辑 / 应用可复用件 | `common/` | 既不认识 MCU，也不认识 RTOS；不得 include 任何 vendor 头文件；「设计思想与 PAL 平台抽象的分层思想呼应」 | `013` 起落地 `fifo`（环形缓冲）；其余按需回补 |
 | 板级硬件 | `platform/<board>/` | 只负责硬件平台，不知道应用用哪个 RTOS；每块板只有一份 | startup / linker 已就位；`board` 模块（LED/按键引脚定义等板级封装）⬜ 规划中 |
 | 框架配置与移植 | `frameworks/<fw>/` | 框架专属配置与移植（`port/`）放这里，不塞 common、不污染 platform | 第三阶段主战场 |
 
@@ -39,7 +39,7 @@
 - **换 MCU**（同内核，如 F4→G4）：靠 L3 的 HAL。CubeF4 自带 README 对 HAL 的定义即「a set of APIs ensuring maximized portability across the STM32 portfolio」——厂商已造好跨 MCU 移植层，而 L1/L2 攒下的知识让你能审查它、不信它。
 - **换内核 / 换架构**（ARM→RISC-V、裸机→RTOS）：靠第三阶段框架与 `frameworks/<fw>/port/`。FreeRTOS 的 portable 目录、Zephyr 的 devicetree 都是业界现成的差异隔离层；仓库对 Zephyr 明确规划独立 workspace（west + devicetree 与 CMake 体系不兼容）——说明隔离的边界与代价是被认真考虑过的。
 
-贯穿始终、真正「换什么都无感」的是 `common/` 里不认识任何硬件的纯逻辑。它现在空着，等 013 ring buffer 这类真实需求出现才回补——仍是同一条纪律。
+贯穿始终、真正「换什么都无感」的是 `common/` 里不认识任何硬件的纯逻辑。013 已按这条纪律把 ring buffer 落成 `common/fifo`；CRC、协议解析等继续等真实需求回补——仍是同一条纪律。
 
 ## 4. 一句话总结
 

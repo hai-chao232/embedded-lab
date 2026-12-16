@@ -69,7 +69,7 @@ P0 **有意不包含**以下工程增强，它们被明确安排到 E1，而不�
 | 010 | adc + timer 触发 + 环形 DMA | 008, 009 | 电位器 + LA | 🟡 |
 | 011 | uart 轮询收发 | 004 | ST-Link VCP (USART3) | 🟡 |
 | 012 | uart 中断收发 | 011 | ST-Link VCP (USART3) | 🟡 |
-| 013 | uart ring buffer | 012 | ST-Link VCP (USART3) | ⬜ |
+| 013 | uart ring buffer | 012 | ST-Link VCP (USART3) | 🟡 |
 | 014 | uart DMA 收发 | 008, 013 | ST-Link VCP (USART3) | ⬜ |
 
 > **007 备注**：007 是双板实验，`experiments/007_timer_capture/` 同时构建

@@ -329,7 +329,7 @@ VS Code：F5 的 `experimentElf` 选择项已加入 `011 uart_polling`（见 `.v
 - **不要做的注入**：不要把 PD8/PD9 短接到 5 V/外部强驱动（板子为 3.3 V）；
   不要在默认焊桥下把 CH340 并到 PD8/PD9；不要把 `CR1.UE` 在发送中途清零（会截断当前字节）。
 
-**延伸（不做）**：RXNE/TXE/TC 中断（012）、ring buffer 与行缓冲（013）、DMA 收发（014）、
+**延伸（不做）**：RXNE/TXE/TC 中断（012）、ring buffer（013）、行缓冲/协议解析（以后）、DMA 收发（014）、
 校验/9 位/2 停止位、RTS/CTS 硬件流控、IDLE 检测收包、波特率自适应、超时/看门狗、
 `scanf`/stdio 输入、为 printf 提供堆实现、字长/过采样调优、CH340 外部 UART 与焊桥改接。
 
