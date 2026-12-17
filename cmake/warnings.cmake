@@ -41,11 +41,16 @@ target_compile_options(
 )
 
 # E2 评估结论（2026-12）：在当前仓库上，ARM GNU Toolchain 15.3.Rel2 的
-# GCC 15.3.1 对以上告警没有产生自有代码告警，因此在 CI 启用 -Werror。
+# GCC 15.3.1 对以上告警没有产生告警，因此在 CI 启用 -Werror。
 # 本地默认只显示 warning、不把它升级为 error：工具链已被精确锁定，日常试验
 # 更希望先看到完整告警列表；需要本地严格模式时可显式传
 #   -DEMBEDDED_WARNINGS_AS_ERRORS=ON
 # CI 固定传 ON，保证“警告不会被带入主干”。
+#
+# 注意作用域：embedded_warnings 是 target 级策略，-Werror 也会作用于 platform
+# 目标中参与编译的第三方 CMSIS 源文件（当前是 system_stm32f4xx.c），并不只限
+# 实验目录里的源码。当前固定工具链/CubeF4 下为 0 告警；将来升级若厂商源码出现
+# 告警，应在那个源文件上局部放宽，而不是全局关闭 -Werror。
 #
 # 链接阶段 newlib-nano/nosys 的 _close/_lseek/_read/_write 等提示是库/链接层
 # 基线告警，不受编译器的 -Werror 影响；不要把两者混在一起。

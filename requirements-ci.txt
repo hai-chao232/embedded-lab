@@ -1,8 +1,0 @@
-# E2 CI/tooling baseline.  The build jobs install these exact versions from PyPI
-# so that CMake/Ninja/cppcheck do not float with the GitHub runner image.
-#
-# cppcheck==1.5.1 is the cppcheck-wheel package and bundles Cppcheck 2.17.1.
-# CMake/ninja are Kitware's Python distributions of the tested host tools.
-cmake==4.4.3
-ninja==1.13.2
-cppcheck==1.5.1

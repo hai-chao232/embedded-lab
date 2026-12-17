@@ -51,9 +51,9 @@ endif()
 string(REGEX REPLACE "[\r\n].*" "" _arm_version_first_line
        "${_arm_version_output}")
 
-string(FIND "${_arm_version_output}"
+string(FIND "${_arm_version_first_line}"
        "Arm GNU Toolchain ${EMBEDDED_ARM_TOOLCHAIN_BASELINE}" _release_pos)
-string(FIND "${_arm_version_output}"
+string(FIND "${_arm_version_first_line}"
        "${EMBEDDED_ARM_GCC_BASELINE}" _gcc_pos)
 
 if((_release_pos EQUAL -1) OR (_gcc_pos EQUAL -1))

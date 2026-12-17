@@ -15,9 +15,9 @@
 | 用途 | 工具 | 版本 | 谁负责锁定/校验 |
 |---|---|---|---|
 | ARM 交叉编译 | **Arm GNU Toolchain** | **15.3.Rel2**（GCC 15.3.1） | CMake configure 校验；CI 下载归档并用 SHA256 校验 |
-| 配置构建 | CMake | **4.4.3**（最低要求 3.21） | CI 通过 `requirements-ci.txt` 精确安装；`cmake_minimum_required` 保证最低版本 |
-| 执行编译 | Ninja | **1.13.2** | CI 通过 `requirements-ci.txt` 精确安装 |
-| 静态分析 | `cppcheck-wheel` | **1.5.1**（内含 Cppcheck 2.17.1） | CI 通过 `requirements-ci.txt` 精确安装 |
+| 配置构建 | CMake | **4.4.3**（最低要求 3.21） | CI 通过 `requirements-build.txt` 精确安装；`cmake_minimum_required` 保证最低版本 |
+| 执行编译 | Ninja | **1.13.2** | CI 通过 `requirements-build.txt` 精确安装 |
+| 静态分析 | `cppcheck-wheel` | **1.5.1**（内含 Cppcheck 2.17.1） | CI 通过 `requirements-static-analysis.txt` 精确安装 |
 | CI/工具脚本 | Python | **3.12** | CI 由 `actions/setup-python` 提供；本地仅用于工具链安装/静态分析时可自备 |
 | 烧录/调试 | xPack OpenOCD | **0.12.0-7** | 仅本机 F5/烧录使用，不参与 CI 构建 |
 | 调试/分析 | GDB / objdump / size | 随 Arm GNU Toolchain 15.3.Rel2 | 由同一工具链提供 |
@@ -36,7 +36,8 @@
 |---|---|---|
 | ARM 工具链期望版本 | [cmake/toolchain_check.cmake](cmake/toolchain_check.cmake) | configure 时检查，默认不一致即 `FATAL_ERROR` |
 | ARM 工具链下载版本与 SHA256 | [.github/workflows/ci.yml](.github/workflows/ci.yml) | CI 下载官方 Linux x86_64 归档，先比对 SHA256 再解压 |
-| CMake / Ninja / Cppcheck 版本 | [requirements-ci.txt](requirements-ci.txt) | CI 用 Python 安装；本地静态分析也可复用 |
+| CMake / Ninja 版本 | [requirements-build.txt](requirements-build.txt) | CI 构建 job 用 Python 精确安装 |
+| Cppcheck 版本 | [requirements-static-analysis.txt](requirements-static-analysis.txt) | CI 静态分析 job 用 Python 精确安装 |
 | 编译器适配和告警策略 | [cmake/warnings.cmake](cmake/warnings.cmake) | 基础告警 + `-Wshadow` / `-Wundef` / `-Wconversion`；本地 `-Werror` 由选项控制，CI 固定开启 |
 | 构建类型与目录 | [CMakePresets.json](CMakePresets.json) | Debug=`build/debug`，Release=`build/release`；两条命令与 VS Code 共用 |
 | third_party 版本 | [.gitmodules](.gitmodules) | STM32CubeF4 为 submodule，必须递归初始化 |
@@ -73,8 +74,9 @@ https://gitlab.arm.com/api/v4/projects/tooling%2Fgnu-toolchains-for-arm/packages
      ```
      第一行应包含 `Arm GNU Toolchain 15.3.Rel2` 和 `15.3.1`。
 2. **CMake 4.4.3 + Ninja 1.13.2**
-   - 安装官方 CMake 和 Ninja，确保 `cmake`、`ninja` 在 `PATH` 中；或使用 Python 3.12 创建独立环境安装
-     `requirements-ci.txt` 中的精确版本（见“静态分析与本机工具”）。
+   - 安装官方 CMake 和 Ninja，确保 `cmake`、`ninja` 在 `PATH` 中；或使用 Python 3.12 环境安装
+     `requirements-build.txt` 中的精确版本（若装进虚拟环境，记得把该环境的 `Scripts`/`bin`
+     目录加入 `PATH`）。
    - `cmake --version` 至少 3.21；建议与 E2 基线 4.4.3 一致。
 3. **OpenOCD（烧录/F5 调试）**
    - 安装 xPack OpenOCD 0.12.0-7（或把现有 OpenOCD 加入 `PATH`）。
@@ -127,6 +129,10 @@ cmake --build --preset release
   - 14 个实验各 1 个；
   - 007 是双板实验，额外有 `exp007_pwm_source.elf`。
 - 编译阶段为 0 告警；链接阶段的 `_close/_lseek/_read/_write` 等 nosys 提示属于 newlib-nano 基线，不是项目代码编译告警。
+- 可用下面的命令检查第一阶段 15 个 ELF 是否齐全（Windows 用 Git Bash/MSYS2）：
+  ```powershell
+  bash scripts/verify_firmware_artifacts.sh build/debug
+  ```
 - 本地调试时想模拟 CI 的“告警即失败”：
   ```powershell
   cmake --preset stm32f446ze-debug -DEMBEDDED_WARNINGS_AS_ERRORS=ON
@@ -156,11 +162,11 @@ cmake --build --preset release
 
 ## 静态分析与本机工具
 
-静态分析使用 `cppcheck-wheel`，版本由 [requirements-ci.txt](requirements-ci.txt) 锁定。建议放在独立 Python 虚拟环境，避免影响日常使用的 CMake/Ninja：
+静态分析使用 `cppcheck-wheel`，版本由 [requirements-static-analysis.txt](requirements-static-analysis.txt) 锁定。建议放在独立 Python 虚拟环境，避免影响日常使用的 CMake/Ninja：
 
 ```powershell
 python -m venv .venv-ci
-.\.venv-ci\Scripts\python.exe -m pip install -r requirements-ci.txt
+.\.venv-ci\Scripts\python.exe -m pip install -r requirements-static-analysis.txt
 .\.venv-ci\Scripts\python.exe scripts\static_analysis.py
 ```
 
@@ -168,7 +174,7 @@ Linux/macOS 对应：
 
 ```bash
 python3 -m venv .venv-ci
-.venv-ci/bin/python -m pip install -r requirements-ci.txt
+.venv-ci/bin/python -m pip install -r requirements-static-analysis.txt
 .venv-ci/bin/python scripts/static_analysis.py
 ```
 
@@ -187,16 +193,22 @@ CI 的静态分析 job 执行同一脚本；脚本使用的固定版本在 CI �
 
 1. **Build (Debug)** 与 **Build (Release)** 两个矩阵 job：
    - checkout（含递归 submodule）；
-   - 安装 Python 3.12、`requirements-ci.txt` 中精确版本的 CMake/Ninja/Cppcheck；
+   - 安装 Python 3.12、`requirements-build.txt` 中精确版本的 CMake/Ninja；
    - 下载 Arm GNU Toolchain 15.3.Rel2 Linux x86_64 归档并校验 SHA256；
-   - 校验编译器、CMake、Ninja、Cppcheck 版本；
+   - 校验编译器、CMake、Ninja 版本；
    - `cmake --preset ... -DEMBEDDED_WARNINGS_AS_ERRORS=ON`；
    - `cmake --build --preset debug|release`；
+   - 用 `scripts/verify_firmware_artifacts.sh` 校验第一阶段 15 个 ELF 齐全；
    - 打印生成的 ELF 列表。
 2. **Static analysis (Cppcheck)**：
    - 同样的干净 checkout/submodule；
-   - 安装锁定版本的 Cppcheck；
+   - 安装 `requirements-static-analysis.txt` 中精确版本的 Cppcheck 并校验版本；
    - 运行 `python scripts/static_analysis.py`。
+
+告警作用域：`embedded_warnings` 是 target 级策略，`-Werror` 也会作用于 platform 目标中
+参与编译的第三方 CMSIS 源文件（当前是 `system_stm32f4xx.c`），并不只限实验目录里的源码。
+当前固定工具链/CubeF4 下为 0 告警；将来升级若厂商源码出现告警，应在该源文件上局部放宽，
+而不是全局关闭 `-Werror`。
 
 触发条件：push 到 `main`、任意 pull request、以及手动 `workflow_dispatch`。
 
@@ -241,9 +253,12 @@ python scripts/static_analysis.py
    - 修改 [cmake/toolchain_check.cmake](cmake/toolchain_check.cmake) 的版本基线；
    - 修改 [.github/workflows/ci.yml](.github/workflows/ci.yml) 的下载版本与 SHA256；
    - 更新本页版本表；
-3. 若升级 CMake/Ninja/Cppcheck：修改 [requirements-ci.txt](requirements-ci.txt)，确保版本断言同步；
+3. 若升级 CMake/Ninja/Cppcheck：分别修改 [requirements-build.txt](requirements-build.txt) /
+   [requirements-static-analysis.txt](requirements-static-analysis.txt)，确保 CI 版本断言同步；
 4. 若改变告警策略：修改 [cmake/warnings.cmake](cmake/warnings.cmake)，在本机与 CI 上分别验证；
-5. 提交后看 CI 三个 job 全部通过，再更新 ROADMAP/相关实验 README。
+5. 若新增/重命名第一阶段固件目标：更新 [scripts/verify_firmware_artifacts.sh](scripts/verify_firmware_artifacts.sh)
+   中的期望 ELF 清单；
+6. 提交后看 CI 三个 job 全部通过，再更新 ROADMAP/相关实验 README。
 
 临时尝试未测试的工具链时，可用：
 

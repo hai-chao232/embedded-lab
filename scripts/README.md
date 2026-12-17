@@ -2,7 +2,7 @@
 
 > 上级：[根 README](../README.md)
 
-烧录、调试、仪器辅助和静态分析的自动化入口。脚本不依赖实验具体内容：通过参数传 elf / 串口设备等，不写死实验路径。
+烧录、调试、仪器辅助、静态分析和产物校验的自动化入口。脚本不依赖实验具体内容：通过参数传 elf / 串口设备等，不写死实验路径。
 
 ## flash.sh
 
@@ -19,7 +19,7 @@ bash scripts/flash.sh <openocd.cfg> <firmware.elf>
 ## static_analysis.py
 
 ```bash
-python -m pip install -r requirements-ci.txt
+python -m pip install -r requirements-static-analysis.txt
 python scripts/static_analysis.py
 ```
 
@@ -30,3 +30,17 @@ python scripts/static_analysis.py
 - 只做静态检查，不运行程序，不替代编译、测试或上板验收。
 - 必须先把 `third_party/STM32CubeF4` submodule 拉全，否则脚本会报缺失 include 目录。
 - 版本、参数、已知限制见 [BUILD.md](../BUILD.md)。
+
+## verify_firmware_artifacts.sh
+
+```bash
+bash scripts/verify_firmware_artifacts.sh build/debug
+bash scripts/verify_firmware_artifacts.sh build/release
+```
+
+校验 E2 第一阶段的 15 个固件 ELF 是否齐全（14 个实验，007 有 `timer_capture` 与
+`pwm_source` 两个）。按文件名清单检查而不是只数数量，因此删掉一个实验又新增另一个
+目标时不会因为总数相同而漏检；后续阶段新增的额外 ELF 不会导致此检查失败。
+
+CI 的 Debug / Release 构建 job 在 `cmake --build` 之后调用它。新增或重命名第一阶段
+目标时，需要同步更新脚本里的 `expected_elfs` 清单。

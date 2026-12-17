@@ -36,7 +36,8 @@ embedded-lab/
 ├── CMakeLists.txt          # 构建根入口（实验在此显式登记）
 ├── CMakePresets.json       # VS Code CMake Tools 与命令行共用同一套构建逻辑
 ├── BUILD.md                # E2：环境/工具版本锁定、新机器 bootstrap、构建调试与产物分析
-├── requirements-ci.txt     # E2：CI/工具链脚本的 CMake/Ninja/Cppcheck 精确版本
+├── requirements-build.txt  # E2：构建 job 的 CMake/Ninja 精确版本
+├── requirements-static-analysis.txt  # E2：静态分析 job 的 Cppcheck 精确版本
 ├── THIRD_PARTY_NOTICES.md  # 第三方组件许可声明
 ├── .github/workflows/      # E2：CI（Debug/Release 全量构建 + 静态分析）
 ├── cmake/                  # 交叉编译工具链与项目级构建策略
@@ -81,8 +82,12 @@ ninja -C build/debug flash_<experiment_target>   # 例如 flash_exp001_gpio_outp
 
 - **CI**：[.github/workflows/ci.yml](.github/workflows/ci.yml) 在干净的 GitHub Actions 机器上
   分别构建 Debug 与 Release，并运行 Cppcheck 静态分析。
-- **版本锁定**：CI 下载 Arm GNU Toolchain 15.3.Rel2 并校验 SHA256；CMake、Ninja、Cppcheck
-  使用 [requirements-ci.txt](requirements-ci.txt) 中的精确版本。
+- **版本锁定**：CI 下载 Arm GNU Toolchain 15.3.Rel2 并校验 SHA256；构建工具使用
+  [requirements-build.txt](requirements-build.txt)，静态分析工具使用
+  [requirements-static-analysis.txt](requirements-static-analysis.txt) 中的精确版本。
+- **产物校验**：CI 在 Debug / Release 构建后通过
+  [scripts/verify_firmware_artifacts.sh](scripts/verify_firmware_artifacts.sh)
+  校验第一阶段 15 个 ELF 的名称清单，不只是看构建进程退出码。
 - **告警**：CI 用 `-DEMBEDDED_WARNINGS_AS_ERRORS=ON` 把编译告警当错误；
   本地默认仍只显示 warning，需要严格模式时在自己的配置命令中加入这个选项。
 - **静态分析**：`python scripts/static_analysis.py`（脚本与边界见

@@ -178,7 +178,7 @@ E2 的目标是从“在当前开发机上能稳定构建”升级到“仓库�
   VS Code 调试路径与故障排查；CI 在干净 Ubuntu runner 上验证 Linux 等价流程。
 - [x] **CI**：[.github/workflows/ci.yml](.github/workflows/ci.yml) 在 push main / PR /
   手动触发时运行；Debug 与 Release 两个矩阵 job 全量 configure + build，
-  另有独立的 Cppcheck job。
+  并校验第一阶段 15 个 ELF 清单；另有独立的 Cppcheck job。
 - [x] **`-Werror` 评估**：CI 使用 `-DEMBEDDED_WARNINGS_AS_ERRORS=ON`，对项目编译告警
   零容忍；本地默认仍只告警，可用同一选项开启严格模式。链接阶段 newlib-nano/nosys
   基线提示不受编译器 `-Werror` 影响。
@@ -190,13 +190,18 @@ E2 的目标是从“在当前开发机上能稳定构建”升级到“仓库�
 - [x] **Debug / Release 构建稳定性**：本地与 CI 均全量构建；14 个实验生成 15 个 ELF
   （007 双板）；编译 0 告警。
 - [x] **第一版可复现文档**：[BUILD.md](BUILD.md)；同批更新 README、cmake/README、
-  scripts/README 与 [requirements-ci.txt](requirements-ci.txt)。
+  scripts/README 与 [requirements-build.txt](requirements-build.txt) /
+  [requirements-static-analysis.txt](requirements-static-analysis.txt)。
 
 CI 首次运行（[run 49987513342](https://github.com/hai-chao232/embedded-lab/actions/runs/49987513342)）：
 Build (Debug)、Build (Release)、Static analysis (Cppcheck) 全部成功。
 
 > 边界：CI 只验证干净环境中的配置、构建、告警与静态分析，**不烧录、不运行板级实验**；
 > 006–014 的 🟡 仍表示用户上板验收未填写，E2 不替代这些验收。
+
+> 告警范围：因为 `embedded_warnings` 是 target 级策略，platform 目标带入的 CMSIS
+> `system_stm32f4xx.c` 也接受同一套 `-Werror` 检查；当前固定工具链/CubeF4 下为 0 告警。
+> 将来升级若厂商源码出现新告警，应针对该源文件局部放宽，而不是全局关闭 `-Werror`。
 
 E2 完成后，第一阶段不仅外设知识闭环，工程基线也完成一次升级。
 

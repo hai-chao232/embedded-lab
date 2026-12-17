@@ -2,9 +2,9 @@
 """Run the pinned Cppcheck pass over this repository's own C sources.
 
 The CI workflow installs the exact cppcheck Python package from
-requirements-ci.txt and calls this script.  Local users can do the same:
+requirements-static-analysis.txt and calls this script.  Local users can do the same:
 
-    python -m pip install -r requirements-ci.txt
+    python -m pip install -r requirements-static-analysis.txt
     python scripts/static_analysis.py
 
 Only common/, platform/stm32f446ze/ and experiments/ are analysed.  Findings

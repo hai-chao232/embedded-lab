@@ -1,0 +1,6 @@
+# E2 build-job tool baseline.  The GitHub Actions build jobs install these exact
+# versions from PyPI so CMake/Ninja do not float with the runner image.
+#
+# CMake/ninja are Kitware's Python distributions of the tested host tools.
+cmake==4.4.3
+ninja==1.13.2

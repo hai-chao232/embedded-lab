@@ -4,6 +4,7 @@ name: CI
 #   - every push to main and every pull request gets a clean Ubuntu runner;
 #   - build jobs pin the ARM GNU Toolchain (version + SHA256), CMake, Ninja;
 #   - Debug and Release are built in separate matrix jobs with -Werror ON;
+#   - the build job verifies the phase-one firmware ELF set, not just the build exit code;
 #   - static analysis uses the pinned cppcheck wheel.
 # The CI does NOT flash or run on a board; hardware acceptance remains manual.
 
@@ -48,10 +49,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install pinned host tools
+      - name: Install pinned build tools
         run: |
           set -euo pipefail
-          python -m pip install --disable-pip-version-check --only-binary=:all: -r requirements-ci.txt
+          python -m pip install --disable-pip-version-check --only-binary=:all: -r requirements-build.txt
           # The pip-installed cmake/ninja scripts must win over runner-provided
           # copies.  GITHUB_PATH applies to subsequent steps.
           python -c "import sysconfig; print(sysconfig.get_path('scripts'))" >> "$GITHUB_PATH"
@@ -75,19 +76,21 @@ jobs:
           arm_version="$(arm-none-eabi-gcc --version)"
           cmake_version="$(cmake --version)"
           ninja_version="$(ninja --version)"
-          cppcheck_version="$(python -m cppcheck --version)"
-          printf '%s\n' "$arm_version" "$cmake_version" "$ninja_version" "$cppcheck_version"
+          arm_first_line="${arm_version%%$'\n'*}"
+          printf '%s\n' "$arm_version" "$cmake_version" "$ninja_version"
 
-          grep -q 'Arm GNU Toolchain 15\.3\.Rel2' <<< "$arm_version"
+          grep -q 'Arm GNU Toolchain 15\.3\.Rel2' <<< "$arm_first_line"
           grep -q 'cmake version 4\.4\.3' <<< "$cmake_version"
           grep -q '^1\.13\.2' <<< "$ninja_version"
-          grep -q 'Cppcheck 2\.17\.1' <<< "$cppcheck_version"
 
       - name: Configure (${{ matrix.name }})
         run: cmake --preset ${{ matrix.configure_preset }} -DEMBEDDED_WARNINGS_AS_ERRORS=ON
 
       - name: Build (${{ matrix.name }})
         run: cmake --build --preset ${{ matrix.build_preset }}
+
+      - name: Verify phase-one firmware set
+        run: bash scripts/verify_firmware_artifacts.sh "build/${{ matrix.build_preset }}"
 
       - name: List firmware ELFs
         run: find "build/${{ matrix.build_preset }}/experiments" -type f -name '*.elf' | sort
@@ -108,11 +111,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install pinned host tools
+      - name: Install pinned static-analysis tools
         run: |
-          python -m pip install --disable-pip-version-check --only-binary=:all: -r requirements-ci.txt
+          python -m pip install --disable-pip-version-check --only-binary=:all: -r requirements-static-analysis.txt
+
+      - name: Verify pinned Cppcheck version
+        run: |
+          set -euo pipefail
+          cppcheck_version="$(python -m cppcheck --version)"
+          printf '%s\n' "$cppcheck_version"
+          grep -q 'Cppcheck 2\.17\.1' <<< "$cppcheck_version"
 
       - name: Run Cppcheck
-        run: |
-          python -m cppcheck --version
-          python scripts/static_analysis.py
+        run: python scripts/static_analysis.py
