@@ -1,5 +1,7 @@
 # embedded-lab
 
+[![CI](https://github.com/hai-chao232/embedded-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hai-chao232/embedded-lab/actions/workflows/ci.yml)
+
 一个长期、统一、可逐步扩展的个人嵌入式实验平台。
 
 > 不是"买几块开发板、学几个协议"，而是用同一套硬件体系系统练习
@@ -33,7 +35,10 @@
 embedded-lab/
 ├── CMakeLists.txt          # 构建根入口（实验在此显式登记）
 ├── CMakePresets.json       # VS Code CMake Tools 与命令行共用同一套构建逻辑
+├── BUILD.md                # E2：环境/工具版本锁定、新机器 bootstrap、构建调试与产物分析
+├── requirements-ci.txt     # E2：CI/工具链脚本的 CMake/Ninja/Cppcheck 精确版本
 ├── THIRD_PARTY_NOTICES.md  # 第三方组件许可声明
+├── .github/workflows/      # E2：CI（Debug/Release 全量构建 + 静态分析）
 ├── cmake/                  # 交叉编译工具链与项目级构建策略
 ├── docs/                   # 板卡 / MCU / Cortex-M 手册与笔记、协议知识
 ├── third_party/            # 第三方代码唯一入口（STM32CubeF4，submodule）
@@ -50,7 +55,8 @@ embedded-lab/
 
 ## 快速开始
 
-工具链：arm-none-eabi-gcc（ARM GNU Toolchain 15.3）、cmake ≥ 3.21（presets 用了 `"version": 3` 的 `toolchainFile`）、ninja、openocd + ST-Link。
+工具链：Arm GNU Toolchain **15.3.Rel2**（GCC 15.3.1，configure 时会校验版本）、CMake ≥ 3.21（E2 基线 4.4.3）、Ninja（E2 基线 1.13.2）、OpenOCD 0.12.0 + ST-Link。
+完整版本表、新机器从零构建、CI 与静态分析见 [BUILD.md](BUILD.md)。
 `flash_<target>` 走 `scripts/flash.sh`，Windows 上需要 Git Bash 或 MSYS2 的 bash。
 
 ```bash
@@ -70,3 +76,16 @@ ninja -C build/debug flash_<experiment_target>   # 例如 flash_exp001_gpio_outp
 
 # VS Code：先完成上面的 configure，再按 F5（Cortex-Debug + OpenOCD）
 ```
+
+## 自动验证与质量基线（E2）
+
+- **CI**：[.github/workflows/ci.yml](.github/workflows/ci.yml) 在干净的 GitHub Actions 机器上
+  分别构建 Debug 与 Release，并运行 Cppcheck 静态分析。
+- **版本锁定**：CI 下载 Arm GNU Toolchain 15.3.Rel2 并校验 SHA256；CMake、Ninja、Cppcheck
+  使用 [requirements-ci.txt](requirements-ci.txt) 中的精确版本。
+- **告警**：CI 用 `-DEMBEDDED_WARNINGS_AS_ERRORS=ON` 把编译告警当错误；
+  本地默认仍只显示 warning，需要严格模式时在自己的配置命令中加入这个选项。
+- **静态分析**：`python scripts/static_analysis.py`（脚本与边界见
+  [scripts/static_analysis.py](scripts/static_analysis.py) 和 [BUILD.md](BUILD.md)）。
+- **CI 不替代上板验收**：它只验证干净环境中的配置、构建、告警和静态分析，
+  不能烧录或运行 NUCLEO-F446ZE。各实验的硬件现象仍按对应 README 验收。

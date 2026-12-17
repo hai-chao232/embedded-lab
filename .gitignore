@@ -20,6 +20,11 @@ build-*/
 *.elf.dump
 *.gdb_history
 
+# Python CI/静态分析工具环境
+.venv*/
+__pycache__/
+*.py[cod]
+
 # 实验依据归档策略
 #
 # artifacts/ 中的“精选证据”应进入 Git，例如：

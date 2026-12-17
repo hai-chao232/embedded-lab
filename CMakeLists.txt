@@ -2,6 +2,10 @@ cmake_minimum_required(VERSION 3.21)
 
 project(embedded-lab C CXX ASM)
 
+# E2 工具链版本策略：在 project() 解析出实际编译器后，校验 ARM GNU Toolchain
+# 是否属于测试过的基线。细节与升级流程见 cmake/toolchain_check.cmake / BUILD.md。
+include(cmake/toolchain_check.cmake)
+
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)

@@ -1,0 +1,118 @@
+name: CI
+
+# E2:
+#   - every push to main and every pull request gets a clean Ubuntu runner;
+#   - build jobs pin the ARM GNU Toolchain (version + SHA256), CMake, Ninja;
+#   - Debug and Release are built in separate matrix jobs with -Werror ON;
+#   - static analysis uses the pinned cppcheck wheel.
+# The CI does NOT flash or run on a board; hardware acceptance remains manual.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ARM_GNU_TOOLCHAIN_VERSION: "15.3.rel2"
+  ARM_GNU_TOOLCHAIN_SHA256: "463df9665c246fa13bab2102115bbf83440661b6eb70b44f3dfd4712ca30037a"
+  ARM_GNU_TOOLCHAIN_DIR: "arm-gnu-toolchain-15.3.rel2-x86_64-arm-none-eabi"
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Debug
+            configure_preset: stm32f446ze-debug
+            build_preset: debug
+          - name: Release
+            configure_preset: stm32f446ze-release
+            build_preset: release
+
+    steps:
+      - name: Checkout (with STM32CubeF4 submodule)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned host tools
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --only-binary=:all: -r requirements-ci.txt
+          # The pip-installed cmake/ninja scripts must win over runner-provided
+          # copies.  GITHUB_PATH applies to subsequent steps.
+          python -c "import sysconfig; print(sysconfig.get_path('scripts'))" >> "$GITHUB_PATH"
+
+      - name: Install pinned ARM GNU Toolchain
+        run: |
+          set -euo pipefail
+          url="https://gitlab.arm.com/api/v4/projects/tooling%2Fgnu-toolchains-for-arm/packages/generic/gnu-toolchain/${ARM_GNU_TOOLCHAIN_VERSION}/arm-gnu-toolchain-${ARM_GNU_TOOLCHAIN_VERSION}-x86_64-arm-none-eabi.tar.xz"
+          archive="$RUNNER_TEMP/arm-gnu-toolchain.tar.xz"
+
+          curl --silent --show-error --fail --location \
+               --retry 3 --retry-delay 2 --output "$archive" "$url"
+          echo "${ARM_GNU_TOOLCHAIN_SHA256}  ${archive}" | sha256sum --check -
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          test -x "$RUNNER_TEMP/${ARM_GNU_TOOLCHAIN_DIR}/bin/arm-none-eabi-gcc"
+          echo "$RUNNER_TEMP/${ARM_GNU_TOOLCHAIN_DIR}/bin" >> "$GITHUB_PATH"
+
+      - name: Verify pinned tool versions
+        run: |
+          set -euo pipefail
+          arm_version="$(arm-none-eabi-gcc --version)"
+          cmake_version="$(cmake --version)"
+          ninja_version="$(ninja --version)"
+          cppcheck_version="$(python -m cppcheck --version)"
+          printf '%s\n' "$arm_version" "$cmake_version" "$ninja_version" "$cppcheck_version"
+
+          grep -q 'Arm GNU Toolchain 15\.3\.Rel2' <<< "$arm_version"
+          grep -q 'cmake version 4\.4\.3' <<< "$cmake_version"
+          grep -q '^1\.13\.2' <<< "$ninja_version"
+          grep -q 'Cppcheck 2\.17\.1' <<< "$cppcheck_version"
+
+      - name: Configure (${{ matrix.name }})
+        run: cmake --preset ${{ matrix.configure_preset }} -DEMBEDDED_WARNINGS_AS_ERRORS=ON
+
+      - name: Build (${{ matrix.name }})
+        run: cmake --build --preset ${{ matrix.build_preset }}
+
+      - name: List firmware ELFs
+        run: find "build/${{ matrix.build_preset }}/experiments" -type f -name '*.elf' | sort
+
+  static-analysis:
+    name: Static analysis (Cppcheck)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout (with STM32CubeF4 submodule)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned host tools
+        run: |
+          python -m pip install --disable-pip-version-check --only-binary=:all: -r requirements-ci.txt
+
+      - name: Run Cppcheck
+        run: |
+          python -m cppcheck --version
+          python scripts/static_analysis.py

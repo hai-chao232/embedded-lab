@@ -4,7 +4,7 @@
 # 为什么是独立的 INTERFACE 目标，而不是塞进 platform：
 #   - 告警策略属于"项目代码质量约束"，不属于某一块板；
 #   - 任何 target 都能复用它（实验、将来的 host 侧测试、第二块板）；
-#   - E2 要在 CI 上对自有代码启用 -Werror 时，只改这一个文件。
+#   - E2 的 -Werror 开关和更严格告警策略都在这里集中定义。
 #
 # 为什么由 platform 传递，而不是每个实验自己 link：
 #   - 实验只链接 platform 就自动继承，不会出现"新实验忘了加一行，
@@ -19,6 +19,10 @@
 #   - 这三个选项只对 C/C++ 有意义，不必传给汇编（startup_stm32f446xx.s）。
 # ---------------------------------------------------------------------------
 
+option(EMBEDDED_WARNINGS_AS_ERRORS
+    "Treat C/C++ compiler warnings as errors (CI passes ON explicitly)"
+    OFF)
+
 add_library(embedded_warnings INTERFACE)
 
 target_compile_options(
@@ -27,12 +31,25 @@ target_compile_options(
     $<$<COMPILE_LANGUAGE:C,CXX>:-Wall>
     $<$<COMPILE_LANGUAGE:C,CXX>:-Wextra>
     $<$<COMPILE_LANGUAGE:C,CXX>:-Wpedantic>
+    # E2 逐项评估后纳入的策略告警。当前 14 个实验（GCC 15.3.1，Debug/Release）
+    # 在加入这三项后仍为 0 编译告警；以后新增代码也必须接受这些检查。
+    # -Wconversion 对寄存器/字节级代码可能较严格，确有必要时可在单个 target
+    # 上局部关闭，而不是全局关掉。
+    $<$<COMPILE_LANGUAGE:C,CXX>:-Wshadow>
+    $<$<COMPILE_LANGUAGE:C,CXX>:-Wundef>
+    $<$<COMPILE_LANGUAGE:C,CXX>:-Wconversion>
 )
 
-# 暂不启用 -Werror：GCC 升级会新增告警，-Werror 会把"升级工具链"变成
-# "必须先改代码"。按 ROADMAP 留给 E2 在 CI 上对自有代码启用，届时在这里追加：
-#   target_compile_options(embedded_warnings INTERFACE
-#       $<$<COMPILE_LANGUAGE:C,CXX>:-Werror>)
+# E2 评估结论（2026-12）：在当前仓库上，ARM GNU Toolchain 15.3.Rel2 的
+# GCC 15.3.1 对以上告警没有产生自有代码告警，因此在 CI 启用 -Werror。
+# 本地默认只显示 warning、不把它升级为 error：工具链已被精确锁定，日常试验
+# 更希望先看到完整告警列表；需要本地严格模式时可显式传
+#   -DEMBEDDED_WARNINGS_AS_ERRORS=ON
+# CI 固定传 ON，保证“警告不会被带入主干”。
 #
-# 更严格的一批（-Wconversion / -Wshadow / -Wcast-qual ...）同样在 E2 评估，
-# 现在不一次性堆满，避免噪声掩盖真正的问题。
+# 链接阶段 newlib-nano/nosys 的 _close/_lseek/_read/_write 等提示是库/链接层
+# 基线告警，不受编译器的 -Werror 影响；不要把两者混在一起。
+if(EMBEDDED_WARNINGS_AS_ERRORS)
+    target_compile_options(embedded_warnings INTERFACE
+        $<$<COMPILE_LANGUAGE:C,CXX>:-Werror>)
+endif()

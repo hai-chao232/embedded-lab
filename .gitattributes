@@ -1,3 +1,10 @@
 # bash 脚本必须是 LF 行尾：CRLF 会让 bash 报 "$'\r': command not found"。
 # 仓库默认 core.autocrlf=true，不加这条规则的话 checkout 出来就是 CRLF。
 *.sh text eol=lf
+
+# CI 配置、Python 工具和版本清单也按 LF 存储，避免 Linux runner 上出现 CRLF
+# 导致的脚本/解析问题。
+*.py text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+requirements*.txt text eol=lf
