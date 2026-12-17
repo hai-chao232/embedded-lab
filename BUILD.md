@@ -208,6 +208,9 @@ CI **不做**：
 
 首次启用 CI 后，GitHub 仓库 Actions 页面应同时看到 Build(Debug)、Build(Release) 和静态分析三个 check。
 
+**E2 首次验证（2026-12-17）**：[run 49987513342](https://github.com/hai-chao232/embedded-lab/actions/runs/49987513342)
+的三个 job 全部成功：Debug 与 Release 均完成全量 configure/build，Cppcheck 静态分析通过。
+
 ## 日常命令速查
 
 ```text

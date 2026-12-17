@@ -165,20 +165,38 @@ Timer / PWM / Capture 之后都以此时钟基线为前提。
 
 ---
 
-## E2：第一阶段工程收尾（014 完成后）
+## E2：第一阶段工程收尾（014 完成后）✅
 
 E2 的目标是从“在当前开发机上能稳定构建”升级到“仓库能够持续、可重复地验证”。
 
-计划内容：
+完成结果（2026-12-17）：
 
-- 精确化 GNU Arm Toolchain 版本策略，研究可复现安装 / pinning。
-- 新机器从零构建的 bootstrap 流程。
-- CI 至少执行 configure + build，覆盖第一阶段实验。
-- 评估在 CI 对自有代码启用 `-Werror`。
-- 逐步评估更严格 warning，例如 `-Wshadow`、`-Wundef`、`-Wconversion` 等，而不是机械全开。
-- 引入合适的静态分析（如 clang-tidy / cppcheck，具体方案届时根据代码结构决定）。
-- 检查不同 Debug / Release 配置的构建稳定性。
-- 形成第一版“环境、构建、调试、产物分析”可复现文档。
+- [x] **Arm GNU Toolchain 版本策略**：锁定 15.3.Rel2（GCC 15.3.1）；
+  [cmake/toolchain_check.cmake](cmake/toolchain_check.cmake) 在 configure 时校验；
+  CI 下载官方 Linux 归档并校验 SHA256（`463df966...`）。
+- [x] **新机器 bootstrap**：[BUILD.md](BUILD.md) 记录 Windows 从零步骤、工具版本、
+  VS Code 调试路径与故障排查；CI 在干净 Ubuntu runner 上验证 Linux 等价流程。
+- [x] **CI**：[.github/workflows/ci.yml](.github/workflows/ci.yml) 在 push main / PR /
+  手动触发时运行；Debug 与 Release 两个矩阵 job 全量 configure + build，
+  另有独立的 Cppcheck job。
+- [x] **`-Werror` 评估**：CI 使用 `-DEMBEDDED_WARNINGS_AS_ERRORS=ON`，对项目编译告警
+  零容忍；本地默认仍只告警，可用同一选项开启严格模式。链接阶段 newlib-nano/nosys
+  基线提示不受编译器 `-Werror` 影响。
+- [x] **更严格告警**：14 个实验在 Debug / Release 下经 `-Wshadow -Wundef -Wconversion`
+  验证后仍为 0 编译告警，已纳入基线；`-Wcast-qual` 等其余严格项暂不机械全开。
+- [x] **静态分析**：采用 `cppcheck-wheel` 1.5.1（Cppcheck 2.17.1），
+  [scripts/static_analysis.py](scripts/static_analysis.py) 只分析自有代码并屏蔽
+  `third_party` CMSIS 误报；CI 已接入并通过。
+- [x] **Debug / Release 构建稳定性**：本地与 CI 均全量构建；14 个实验生成 15 个 ELF
+  （007 双板）；编译 0 告警。
+- [x] **第一版可复现文档**：[BUILD.md](BUILD.md)；同批更新 README、cmake/README、
+  scripts/README 与 [requirements-ci.txt](requirements-ci.txt)。
+
+CI 首次运行（[run 49987513342](https://github.com/hai-chao232/embedded-lab/actions/runs/49987513342)）：
+Build (Debug)、Build (Release)、Static analysis (Cppcheck) 全部成功。
+
+> 边界：CI 只验证干净环境中的配置、构建、告警与静态分析，**不烧录、不运行板级实验**；
+> 006–014 的 🟡 仍表示用户上板验收未填写，E2 不替代这些验收。
 
 E2 完成后，第一阶段不仅外设知识闭环，工程基线也完成一次升级。
 
