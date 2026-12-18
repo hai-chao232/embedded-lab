@@ -126,7 +126,7 @@ SysTick_Handler：                ← 每 100 ms
 
 逻辑分析仪（可选）：CH0 → PB0（LD1），CH1 → PB7（LD2），GND → 板 GND；不需要额外器件。
 
-调试连接：004 主循环是 `__WFI()`，OpenOCD 需要 `connect_assert_srst` 才能可靠连上睡眠中的目标；平台已配置，见 [platform README](../../platform/stm32f446ze/README.md#L19-L23)。
+调试连接：004 主循环是 `__WFI()`，OpenOCD 需要 `connect_assert_srst` 才能可靠连上睡眠中的目标；平台已配置，见 [platform README](../../platform/stm32f446ze/README.md#L21-L25)。
 
 ```text
 VDD ── B1 触点 ── 节点A

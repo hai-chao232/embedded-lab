@@ -27,8 +27,16 @@
 | L3 | HAL | 快速工程开发 |
 | — | RTOS / Framework | 架构能力 |
 
-同一外设从寄存器到 HAL 逐层递进，这样以后看到 HAL，你知道它下面在干什么。
+Level 是实现手段，不是学习阶段。同一外设最终尽量按 L1 → L2 → L3 对照；本路线先统一完成 001–022 以 L1 为主的硬件学习，再做 L2/L3 对照。这样以后看到 HAL，你知道它下面在干什么。
 例外：USB 直接从框架级开始（TinyUSB / ST USB Device），不手搓 Chapter 9。
+
+## 当前路线
+
+以 [ROADMAP.md](ROADMAP.md) 为准：
+
+- 001–022 先在 NUCLEO-F446ZE 上以 L1 为主线完成硬件学习（022 USB 为框架级例外）；期间不引入跨板平台抽象，不买新开发板。
+- 022 之后在 F446 上做 L2/L3 厂商抽象对照；L2/L3 仍只属于 STM32 厂商内部，不是跨厂商平台。
+- 最后按移植阶梯推进：同 MCU 不同板卡 → 同厂商同核不同 MCU → 跨厂商同核（此时开始自建 vendor-neutral 平台接口）→ 跨厂商/跨核/工具链。
 
 ## 目录结构
 ```
@@ -36,6 +44,7 @@ embedded-lab/
 ├── CMakeLists.txt          # 构建根入口（实验在此显式登记）
 ├── CMakePresets.json       # VS Code CMake Tools 与命令行共用同一套构建逻辑
 ├── BUILD.md                # E2：环境/工具版本锁定、新机器 bootstrap、构建调试与产物分析
+├── ROADMAP.md              # 学习路线、Level 约定与移植阶梯
 ├── requirements-build.txt  # E2：构建 job 的 CMake/Ninja 精确版本
 ├── requirements-static-analysis.txt  # E2：静态分析 job 的 Cppcheck 精确版本
 ├── THIRD_PARTY_NOTICES.md  # 第三方组件许可声明

@@ -558,7 +558,7 @@ drop/FE/ORE/DMA 错误注入——均留待上板练习。014 的 ROADMAP 状态
   013 README（common FIFO、WFI、TX 背压、STAT 契约）、011/012 README（VCP、UART 中断、
   WFI、错误契约与 printf 分层）
 - common [`fifo.h`](../../common/fifo.h)/[`fifo.c`](../../common/fifo.c) 的 SPSC 契约与
-  新增 `fifo_consume`；[common README](../../common/README.md)、[README_1](../../README_1.md)
+  新增 `fifo_consume`；[common README](../../common/README.md)
 
 [RM0390](../../docs/mcu/STM32F446/reference_manual/rm0390-stm32f446xx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) ·
 [PM0214](../../docs/cortex_m/Cortex-M4/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf) ·

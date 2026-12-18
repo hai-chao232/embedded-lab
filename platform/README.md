@@ -17,6 +17,8 @@ vendor 代码（`third_party/`）与实验之间的板级粘合。**每块板只
 |------|------|
 | `stm32f446ze/` | NUCLEO-F446ZE |
 
+当前 001–022 的硬件基础路线只需 NUCLEO-F446ZE；这一层先提供共享的时钟、startup、linker、console 和烧录/调试配置。`board` 级封装与跨板平台接口按 [ROADMAP](../ROADMAP.md) 在 L2/L3 之后的移植阶梯阶段再引入。
+
 ## 规则
 
 - 新增板卡：`platform/<board>/` 新目录 + 顶层 `CMakeLists.txt` 登记

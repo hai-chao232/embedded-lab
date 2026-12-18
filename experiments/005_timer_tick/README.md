@@ -1,6 +1,6 @@
 # 实验 005：timer 基本定时中断
 
-> **前置：Clock checkpoint**（见 [ROADMAP](../../ROADMAP.md#L110-L122)）。
+> **前置：Clock checkpoint**（见 [ROADMAP](../../ROADMAP.md#L141-L164)）。
 > 本 README 按目标时钟写：HSE bypass 8 MHz → PLL → SYSCLK 180 MHz；
 > APB1 /4 = 45 MHz，TIM7 时钟 = 90 MHz。
 > Clock checkpoint 已落地在 [`platform/stm32f446ze/clock/`](../../platform/stm32f446ze/clock/board_clock.c)：
@@ -178,7 +178,7 @@ TIM7_IRQHandler：                     ← 每 1 ms
 | [`board_clock.h`](../../platform/stm32f446ze/clock/board_clock.h) | 目标时钟树常量（唯一来源）+ 频率查询接口 |
 | [`board_clock.c`](../../platform/stm32f446ze/clock/board_clock.c) | HSE bypass → PLL 180 MHz 的落地代码 + 编译期约束检查 |
 
-分工按 [README_1](../../README_1.md) 的边界：**时钟是平台事实，tick 是实验事实**。
+分工按 [平台 README](../../platform/stm32f446ze/README.md) 的边界：**时钟是平台事实，tick 是实验事实**。
 
 ```c
 clock_status = board_clock_init();       // 平台层：VOS / 5 WS / HSE bypass / PLL / APB 分频

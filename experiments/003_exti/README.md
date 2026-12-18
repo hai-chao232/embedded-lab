@@ -133,7 +133,7 @@ VDD ── B1 触点 ── 节点A
 
 ![[..\001_gpio_output\artifacts\picture\LD1.png]]
 
-调试连接：003 主循环是 `__WFI()`，OpenOCD 需要 `connect_assert_srst` 才能可靠连上睡眠中的目标；平台已配置，见 [platform README](../../platform/stm32f446ze/README.md#L19-L23)。
+调试连接：003 主循环是 `__WFI()`，OpenOCD 需要 `connect_assert_srst` 才能可靠连上睡眠中的目标；平台已配置，见 [platform README](../../platform/stm32f446ze/README.md#L21-L25)。
 
 ## 依据
 

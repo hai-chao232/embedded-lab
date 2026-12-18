@@ -4,7 +4,7 @@
 > 013 新增的认知：**生产者/消费者环形缓冲、单生产者/单消费者（SPSC）无锁队列、
 > 中断与主循环解耦、缓冲满时的背压与丢弃语义。**
 > 011 用主循环轮询，012 用单字节邮箱 + 单 TX job，013 用 `common/fifo` 给 RX/TX 各加一个环；
-> 014 再把搬运交给 DMA。`common/` 按 [README_1](../../README_1.md) 的约定，在 013 首次落地 `fifo`。
+> 014 再把搬运交给 DMA。`common/` 的边界与 `fifo` 契约见 [common README](../../common/README.md)，013 首次落地 `fifo`。
 
 ## 现象
 
@@ -98,8 +98,8 @@ PC 终端 <--USB--> ST-Link VCP <--PD8/PD9--> USART3 (115200 8N1)
 ### 为什么把 FIFO 放到 common/
 
 - `common/fifo.{h,c}` 只认识 `uint8_t` 缓冲、容量和读写索引，**不认识任何 MCU、外设或 RTOS**，
-  也不 include 任何 vendor 头文件。它正好匹配 [common README](../../common/README.md) 的边界；
-  [README_1](../../README_1.md) 也把 013 ring buffer 写成 common 的首个真实需求。
+  也不 include 任何 vendor 头文件。它正好匹配 [common README](../../common/README.md) 的边界，
+  也是那里记录的首个真实组件需求。
 - 013 使用的接口很小：`fifo_init`、`fifo_used`、`fifo_free`、`fifo_push`、`fifo_pop`；
   common 后来为 014 的 TX DMA 消费补了 `fifo_consume()`（批量推进 `tail`，不复制数据）。
   调用者提供存储数组，FIFO 自己不分配内存（无 heap、无 malloc）。
@@ -437,7 +437,7 @@ WFI/反压观测、drop/ORE/FE 故障注入——均留待上板练习。
 - UM1974 §7.3、§7.9 与 Table 9/Table 12（ST-LINK VCP、USART3 PD8/PD9、焊桥）
 - CMSIS `stm32f446xx.h`（`USART3_IRQn=39`、USART 位宏）、`core_cm4.h`（NVIC/WFI/PRIMASK 内建函数）
 - common [`fifo.h`](../../common/fifo.h)/[`fifo.c`](../../common/fifo.c) 的 SPSC 契约；
-  [common README](../../common/README.md)、[README_1](../../README_1.md)
+  [common README](../../common/README.md)
 - 012 README（中断/WFI/错误契约）、011 README（VCP/115200/STAT 与 printf 分层）、
   010 README（WFI 检查模式）、008 README（DMA 缓冲区背景）
 

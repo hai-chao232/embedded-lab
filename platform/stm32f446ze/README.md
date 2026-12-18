@@ -7,12 +7,14 @@
 
 ## 规划内容
 
+001–022 的硬件基础路线只使用下表的 clock / startup / linker / console；`board` 级封装与跨板接口推迟到 ROADMAP 的移植阶梯阶段。
+
 | 模块 | 说明 | 状态 |
 |------|------|:----:|
 | clock | ST-LINK MCO 8 MHz → **HSE bypass** → PLL → SYSCLK 180 MHz（板载无独立 HSE 晶振），AHB /1、APB1 /4、APB2 /2 | ✅ `clock/board_clock.c` |
 | startup | 从 CubeF4 选 startup_stm32f446xx.s（gcc 版） | ✅ |
-| irq | NVIC 配置、中断向量管理（内核部分知识归 `docs/cortex_m/`） | ⬜ |
-| board | LED/按键引脚定义等板级封装 | ⬜ |
+| irq | NVIC 配置、中断向量管理（内核部分知识归 `docs/cortex_m/`） | ⬜ 后续按需 |
+| board | LED/按键引脚定义等板级封装 | ⬜ 移植阶梯阶段 |
 | linker script | STM32F446ZE 内存布局（512K Flash / 128K SRAM） | ✅ |
 | printf 重定向 | retarget 到板载 ST-Link 虚拟串口（USART3，PD8/PD9） | ✅ `console/board_console_stdio.c`（011 printf 层） |
 
